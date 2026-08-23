@@ -1,0 +1,219 @@
+<section class="card sec-summary">
+  <header>
+    <i class="fa-solid fa-chart-column" style="margin-right:.5rem"></i>
+    สรุปยอดหวย ออนไลน์
+  </header>
+  <div class="body">
+    <div id="summaryReport">
+
+      <!-- Filter Dropdown -->
+      <div style="position:relative;display:flex;align-items:center;gap:.75rem;padding-bottom:.75rem;border-bottom:2px solid var(--line)">
+        <span style="font-weight:700;color:var(--ink);font-size:1rem">ตัวกรอง:</span>
+        <div style="position:relative">
+          <button (click)="toggleFilter()"
+            style="display:flex;align-items:center;gap:.5rem;padding:.55rem 1rem;background:var(--primary);color:#fff;border:none;border-radius:10px;font-weight:600;font-size:.95rem;cursor:pointer;min-height:42px">
+            <i [class]="'fa-solid ' + currentGroup().icon"></i>
+            {{ currentGroup().label }}
+            <i [class]="filterOpen() ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" style="font-size:.75rem"></i>
+          </button>
+          @if (filterOpen()) {
+            <div (click)="$event.stopPropagation()" style="position:absolute;top:calc(100% + 6px);left:0;background:#fff;border:2px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.15);min-width:200px;overflow:hidden;z-index:50;padding:.25rem">
+              @for (g of filterGroups; track g.id) {
+                <button (click)="setFilter(g.id)"
+                  [style.background]="activeFilter() === g.id ? 'var(--primary-soft)' : 'transparent'"
+                  [style.color]="activeFilter() === g.id ? 'var(--primary-dark)' : 'var(--ink)'"
+                  [style.font-weight]="activeFilter() === g.id ? '700' : '500'"
+                  style="display:flex;align-items:center;gap:.6rem;width:100%;padding:.6rem .9rem;border:none;text-align:left;cursor:pointer;font-size:.95rem;border-radius:8px;min-height:40px">
+                  <i [class]="'fa-solid ' + g.icon" style="width:18px;text-align:center"></i>
+                  {{ g.label }}
+                  @if (activeFilter() === g.id) { <i class="fa-solid fa-check" style="margin-left:auto"></i> }
+                </button>
+              }
+            </div>
+          }
+        </div>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:.75rem">
+          <span style="background:var(--primary-soft);color:var(--primary-dark);border-radius:10px;padding:.3rem .7rem;font-size:.85rem;font-weight:600">
+            {{ totalEntries() }} รายการ
+          </span>
+          <span style="background:var(--primary);color:#fff;border-radius:10px;padding:.3rem .7rem;font-size:.85rem;font-weight:600">
+            รวม {{ grandTotal().toLocaleString() }} บาท
+          </span>
+        </div>
+      </div>
+
+      <!-- Multiple Tables by Type -->
+      <div style="margin-top:1.25rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(720px,1fr));gap:1rem" (click)="closeFilter()">
+        @for (t of tables(); track t.type) {
+          <div style="border:2px solid var(--line);border-radius:var(--radius);overflow:hidden">
+            <div style="background:linear-gradient(135deg,var(--primary) 0%,#6366f1 100%);padding:.65rem .9rem;display:flex;align-items:center;justify-content:space-between">
+              <h3 style="font-size:1rem;font-weight:700;color:#fff;margin:0">{{ t.type }}</h3>
+              <span style="background:rgba(255,255,255,.25);color:#fff;border-radius:9999px;padding:.1rem .5rem;font-size:.8rem;font-weight:600">
+                {{ t.total.toLocaleString() }}
+              </span>
+            </div>
+            <div style="max-height:560px;overflow-y:auto;padding:.5rem">
+              <table style="width:100%;font-size:1.7rem;border-collapse:collapse">
+                <thead>
+                  <tr class="table-head">
+                    <th style="text-align:center;width:64px;padding:.8rem;position:sticky;top:0;z-index:10;background:#f1f5f9">#</th>
+                    <th style="text-align:left;padding:.8rem;position:sticky;top:0;z-index:10;background:#f1f5f9">เลข</th>
+                    <th style="text-align:right;padding:.8rem;position:sticky;top:0;z-index:10;background:#f1f5f9">ยอด</th>
+                    <th style="text-align:left;padding:.8rem;position:sticky;top:0;z-index:10;background:#f1f5f9">เวลา</th>
+                    <th style="text-align:center;width:64px;padding:.8rem;position:sticky;top:0;z-index:10;background:#f1f5f9">ลบ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let e of t.entries; let i = index" class="table-row">
+                    <td style="text-align:center;font-weight:700;color:var(--muted);padding:.7rem .8rem">{{ i + 1 }}</td>
+                    <td style="font-family:monospace;font-weight:600;color:var(--ink);padding:.7rem .8rem">{{ e.number }}</td>
+                    <td style="text-align:right;font-weight:600;color:var(--primary-dark);padding:.7rem .8rem">{{ e.amount.toLocaleString() }}</td>
+                    <td style="color:var(--muted);font-size:1.5rem;padding:.7rem .8rem">{{ e.time }}</td>
+                    <td style="text-align:center;padding:.7rem .5rem">
+                      <button (click)="removeEntry(e)" title="ลบ"
+                        style="color:var(--danger);font-size:1.5rem;min-height:auto;background:none;border:none;cursor:pointer;padding:.15rem;border-radius:4px">
+                        <i class="fa-solid fa-trash-can"></i>
+                      </button>
+                    </td>
+                  </tr>
+                  <tr *ngIf="t.entries.length === 0">
+                    <td colspan="5" style="padding:2.5rem;text-align:center;color:var(--muted);font-size:1.7rem">ไม่มีรายการ</td>
+                  </tr>
+                </tbody>
+                <tfoot *ngIf="t.entries.length > 0">
+                  <tr style="border-top:2px solid var(--line)">
+                    <td colspan="2" style="padding:.9rem;font-weight:700;text-align:right">รวม</td>
+                    <td style="padding:.9rem;text-align:right;font-weight:700;color:var(--primary)">{{ t.total.toLocaleString() }}</td>
+                    <td colspan="2"></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Cut Keep / Cut Send Section -->
+      <div style="margin-top:1.5rem;display:grid;grid-template-columns:1fr 1fr;gap:1rem" class="cut-grid" (click)="closeFilter()">
+
+        <!-- นำเก็บ -->
+        <div style="border:2px solid var(--primary-light);border-radius:var(--radius);overflow:hidden">
+          <div style="background:linear-gradient(135deg,var(--primary) 0%,#14b8a6 100%);padding:.75rem 1rem;display:flex;align-items:center;justify-content:space-between">
+            <h3 style="font-size:1.05rem;font-weight:700;color:#fff;margin:0;display:flex;align-items:center;gap:.4rem">
+              <i class="fa-solid fa-hand-holding-dollar"></i>นำเก็บ
+            </h3>
+            <span style="background:rgba(255,255,255,.25);color:#fff;border-radius:9999px;padding:.1rem .5rem;font-size:.8rem;font-weight:600">
+              {{ cutKeepList().length }} ตัว
+            </span>
+          </div>
+          <div style="padding:.5rem;max-height:320px;overflow-y:auto">
+            <table style="width:100%;font-size:.9rem">
+              <thead>
+                <tr class="table-head">
+                  <th style="text-align:left;padding:.4rem">เลข</th>
+                  <th style="text-align:left;padding:.4rem">ประเภท</th>
+                  <th style="text-align:right;padding:.4rem">ยอดรวม</th>
+                  <th style="text-align:right;padding:.4rem">เก็บ</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let i of cutKeepList()" class="table-row">
+                  <td style="padding:.4rem;font-family:monospace;font-weight:700">{{ i.number }}</td>
+                  <td style="padding:.4rem"><span class="badge badge-blue">{{ i.type }}</span></td>
+                  <td style="padding:.4rem;text-align:right;color:var(--muted)">{{ i.totalAmount.toLocaleString() }}</td>
+                  <td style="padding:.4rem;text-align:right;font-weight:600;color:var(--primary-dark)">{{ i.keepAmount.toLocaleString() }}</td>
+                </tr>
+                <tr *ngIf="cutKeepList().length === 0">
+                  <td colspan="4" style="padding:1.5rem;text-align:center;color:var(--muted);font-size:.85rem">ไม่มีรายการนำเก็บ</td>
+                </tr>
+              </tbody>
+              <tfoot *ngIf="cutKeepList().length > 0">
+                <tr style="border-top:2px solid var(--line)">
+                  <td colspan="3" style="padding:.5rem;font-weight:700;text-align:right">รวมนำเก็บ</td>
+                  <td style="padding:.5rem;text-align:right;font-weight:700;color:var(--primary)">{{ cutKeepTotal().toLocaleString() }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <div style="padding:.5rem;border-top:2px solid var(--line);text-align:center">
+            <button class="btn btn-primary" style="padding:.45rem 1rem;font-size:.9rem" (click)="exportKeepExcel()">
+              <i class="fa-solid fa-file-excel" style="margin-right:.3rem"></i>Export นำเก็บ
+            </button>
+          </div>
+        </div>
+
+        <!-- นำส่ง -->
+        <div style="border:2px solid #fecdd3;border-radius:var(--radius);overflow:hidden">
+          <div style="background:linear-gradient(135deg,var(--danger) 0%,#be123c 100%);padding:.75rem 1rem;display:flex;align-items:center;justify-content:space-between">
+            <h3 style="font-size:1.05rem;font-weight:700;color:#fff;margin:0;display:flex;align-items:center;gap:.4rem">
+              <i class="fa-solid fa-paper-plane"></i>นำส่ง
+            </h3>
+            <span style="background:rgba(255,255,255,.25);color:#fff;border-radius:9999px;padding:.1rem .5rem;font-size:.8rem;font-weight:600">
+              {{ cutSendList().length }} ตัว
+            </span>
+          </div>
+          <div style="padding:.5rem;max-height:320px;overflow-y:auto">
+            <table style="width:100%;font-size:.9rem">
+              <thead>
+                <tr class="table-head">
+                  <th style="text-align:left;padding:.4rem">เลข</th>
+                  <th style="text-align:left;padding:.4rem">ประเภท</th>
+                  <th style="text-align:right;padding:.4rem">เก็บ</th>
+                  <th style="text-align:right;padding:.4rem">ส่ง</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let i of cutSendList()" class="table-row">
+                  <td style="padding:.4rem;font-family:monospace;font-weight:700">{{ i.number }}</td>
+                  <td style="padding:.4rem"><span class="badge badge-blue">{{ i.type }}</span></td>
+                  <td style="padding:.4rem;text-align:right;color:var(--muted)">{{ i.keepAmount.toLocaleString() }}</td>
+                  <td style="padding:.4rem;text-align:right;font-weight:700;color:var(--danger)">{{ i.sendAmount.toLocaleString() }}</td>
+                </tr>
+                <tr *ngIf="cutSendList().length === 0">
+                  <td colspan="4" style="padding:1.5rem;text-align:center;color:var(--muted);font-size:.85rem">ไม่มีรายการนำส่ง</td>
+                </tr>
+              </tbody>
+              <tfoot *ngIf="cutSendList().length > 0">
+                <tr style="border-top:2px solid var(--line)">
+                  <td colspan="3" style="padding:.5rem;font-weight:700;text-align:right">รวมนำส่ง</td>
+                  <td style="padding:.5rem;text-align:right;font-weight:700;color:var(--danger)">{{ cutSendTotal().toLocaleString() }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <div style="padding:.5rem;border-top:2px solid var(--line);text-align:center">
+            <button class="btn btn-danger" style="padding:.45rem 1rem;font-size:.9rem" (click)="exportSendExcel()">
+              <i class="fa-solid fa-file-excel" style="margin-right:.3rem"></i>Export นำส่ง
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Cut limit info -->
+      <div style="margin-top:.75rem;padding:.6rem 1rem;background:var(--primary-soft);border:2px solid var(--primary-light);border-radius:10px;display:flex;align-items:center;gap:.5rem">
+        <i class="fa-solid fa-circle-info" style="color:var(--primary)"></i>
+        <span style="color:var(--primary-dark);font-size:.9rem;font-weight:500">
+          เพดานตัดเก็บ: <b>{{ cutLimit() }} บาท/ตัว</b> — ตัวที่ยอดรวมไม่เกินเพดาน = นำเก็บ, ตัวที่เกิน = ส่วนเกินนำส่ง
+        </span>
+      </div>
+
+      <!-- Action Buttons -->
+      <div style="margin-top:1.5rem;display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem">
+        <button class="btn btn-warn" style="padding:.65rem 1.4rem" (click)="clearData()">
+          <i class="fa-solid fa-trash-can" style="margin-right:.35rem"></i>ล้างข้อมูล
+        </button>
+        <button class="btn btn-danger" style="padding:.65rem 1.4rem" (click)="exportPdf()">
+          <i class="fa-solid fa-file-pdf" style="margin-right:.35rem"></i>Export PDF
+        </button>
+        <button class="btn btn-primary" style="padding:.65rem 1.4rem" (click)="exportExcel()">
+          <i class="fa-solid fa-file-excel" style="margin-right:.35rem"></i>Export Excel
+        </button>
+        <button class="btn btn-info" style="padding:.65rem 1.4rem" (click)="goToLimits()">
+          <i class="fa-solid fa-sliders" style="margin-right:.35rem"></i>ตั้งค่ายอดรับ/อั้น
+        </button>
+      </div>
+
+    </div>
+  </div>
+</section>

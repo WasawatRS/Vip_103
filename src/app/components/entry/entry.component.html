@@ -1,0 +1,293 @@
+<section class="card sec-entry">
+  <header>
+    <i class="fa-solid fa-pen-to-square" style="margin-right:.5rem"></i>
+    คีย์ข้อมูลหวย
+  </header>
+  <div class="body">
+    <!-- Warning: Past Cut Time -->
+    @if (isPastCutTime()) {
+      <div style="background:linear-gradient(135deg,#fef2f2,#fff1f2);border:2px solid #fecdd3;border-radius:12px;padding:.85rem 1.25rem;display:flex;align-items:center;gap:.6rem;font-weight:600;color:#9f1239;margin-bottom:1rem">
+        <div style="width:36px;height:36px;background:var(--danger);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <i class="fa-solid fa-triangle-exclamation" style="color:#fff;font-size:1.1rem"></i>
+        </div>
+        <div>
+          <div style="font-size:1rem">ขณะนี้เลยเวลาตัดเก็บแล้ว</div>
+          <div style="font-size:.85rem;font-weight:400;color:#be123c">เวลาตัดเก็บ {{ lot.cutSettings().cutKeepTime }} น. — ยังคีย์ได้แต่จะมีการยืนยัน</div>
+        </div>
+      </div>
+    }
+
+    <!-- Main Layout: Form Left + Recent Entries Right -->
+    <div style="display:flex;gap:1.25rem;align-items:flex-start">
+
+      <!-- LEFT: Form Area -->
+      <div style="flex:2;min-width:0">
+
+        <!-- Mode Tabs (vertical) -->
+        <div style="display:flex;flex-direction:column;gap:.35rem;padding-bottom:.75rem;border-bottom:2px solid var(--line)">
+          <button *ngFor="let m of modes"
+            (click)="setMode(m.id)"
+            [style.background]="entryMode === m.id ? 'var(--primary)' : '#f0fdfa'"
+            [style.color]="entryMode === m.id ? '#fff' : 'var(--primary-dark)'"
+            [style.border]="entryMode === m.id ? '2px solid var(--primary-dark)' : '2px solid var(--line)'"
+            class="btn"
+            style="padding:.6rem 1rem;border-radius:10px;font-weight:600;text-align:left">
+            <i [class]="'fa-solid ' + m.icon" style="margin-right:.4rem"></i>{{ m.label }}
+          </button>
+        </div>
+
+        <!-- Warning -->
+        <div class="alert-warn" style="margin-top:.75rem;display:flex;align-items:center;justify-content:center;gap:.35rem">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          กรุณาตรวจสอบ <b>ตัวเลขและจำนวนเงิน</b> ทุกครั้งก่อนบันทึก
+        </div>
+
+        <!-- Form -->
+        <form (ngSubmit)="submit($event)" #f="ngForm" style="display:flex;flex-direction:column;gap:1rem;margin-top:1rem"
+              (keydown.enter)="$event.preventDefault()">
+
+          <!-- Fast mode -->
+          <ng-container *ngIf="entryMode === 'fast'">
+            <label class="label" style="display:block;margin-bottom:.35rem">
+              <i class="fa-solid fa-bolt" style="color:var(--accent);margin-right:.25rem"></i>กรอกข้อมูล (แทงเร็ว)
+              <span class="hint" style="margin-left:.5rem">Ctrl+Enter = ส่ง</span>
+            </label>
+            <textarea [(ngModel)]="quickText" name="quickText" rows="12" spellcheck="false"
+              placeholder=""
+              style="font-family:monospace;font-size:1.1rem;border:2px solid var(--line);border-radius:12px;padding:.75rem"
+              (keydown)="onQuickKeydown($event)"></textarea>
+          </ng-container>
+
+          <!-- Special mode -->
+          <ng-container *ngIf="entryMode === 'special'">
+            <label class="label" style="display:block;margin-bottom:.3rem">
+              ตัวเลข <span class="hint">(3 หรือ 4 หลัก)</span>
+            </label>
+            <input id="f-number" [(ngModel)]="number" name="number" placeholder="เช่น 323, 123, 1123, 1234" maxlength="4" inputmode="numeric"
+              style="font-family:monospace;font-size:1.25rem;font-weight:600;letter-spacing:.05em"
+              (keydown.enter)="$any($event.target).closest('form').querySelector('#f-spec-amt').focus()">
+            <label class="label" style="display:block;margin-top:.75rem;margin-bottom:.3rem">จำนวนเงินต่อชุด</label>
+            <input id="f-spec-amt" [(ngModel)]="amountStr" name="amount" type="text" inputmode="numeric" placeholder="กรอกยอด" style="font-size:1.1rem"
+              (keydown.enter)="submit($event)">
+          </ng-container>
+
+          <!-- Normal mode -->
+          <ng-container *ngIf="entryMode === 'normal'">
+            <label class="label" style="display:block;margin-bottom:.3rem">ตัวเลข</label>
+            <input id="f-number" [(ngModel)]="number" name="number" placeholder="เช่น 123, 45"
+              style="font-family:monospace;font-size:1.25rem;font-weight:600;letter-spacing:.05em"
+              (keydown.enter)="$any($event.target).closest('form').querySelector('#f-top').focus()">
+            <div style="display:flex;flex-direction:column;gap:.5rem;margin-top:.75rem">
+              <label style="background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:.5rem .8rem;display:block">
+                <span class="label" style="font-size:.95rem">บน <span class="hint">(บาท)</span></span>
+                <input id="f-top" [(ngModel)]="amounts['top']" name="top" type="text" inputmode="numeric" placeholder="กรอกยอด"
+                  style="margin-top:.2rem;border-width:1px" (keydown.enter)="$any($event.target).closest('form').querySelector('#f-tod').focus()">
+              </label>
+              <label style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:.5rem .8rem;display:block">
+                <span class="label" style="font-size:.95rem;color:var(--danger);font-weight:700">โต๊ด <span class="hint" style="color:#dc2626">(2 หลัก→ล่าง)</span></span>
+                <input id="f-tod" [(ngModel)]="amounts['tod']" name="tod" type="text" inputmode="numeric" placeholder="กรอกยอด"
+                  style="margin-top:.2rem;border-width:1px;border-color:#fecaca" (keydown.enter)="$any($event.target).closest('form').querySelector('#f-run3top').focus()">
+              </label>
+              <label style="background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:.5rem .8rem;display:block">
+                <span class="label" style="font-size:.95rem">วิ่ง 3 ตัวบน <span class="hint">(บาท)</span></span>
+                <input id="f-run3top" [(ngModel)]="amounts['run3top']" name="run3top" type="text" inputmode="numeric" placeholder="กรอกยอด"
+                  style="margin-top:.2rem;border-width:1px" (keydown.enter)="$any($event.target).closest('form').querySelector('#f-run3bottom').focus()">
+              </label>
+              <label style="background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:.5rem .8rem;display:block">
+                <span class="label" style="font-size:.95rem">วิ่ง 3 ตัวล่าง <span class="hint">(บาท)</span></span>
+                <input id="f-run3bottom" [(ngModel)]="amounts['run3bottom']" name="run3bottom" type="text" inputmode="numeric" placeholder="กรอกยอด"
+                  style="margin-top:.2rem;border-width:1px" (keydown.enter)="$any($event.target).closest('form').querySelector('#f-run2top').focus()">
+              </label>
+              <label style="background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:.5rem .8rem;display:block">
+                <span class="label" style="font-size:.95rem">วิ่ง 2 ตัวบน <span class="hint">(บาท)</span></span>
+                <input id="f-run2top" [(ngModel)]="amounts['run2top']" name="run2top" type="text" inputmode="numeric" placeholder="กรอกยอด"
+                  style="margin-top:.2rem;border-width:1px" (keydown.enter)="$any($event.target).closest('form').querySelector('#f-run2bottom').focus()">
+              </label>
+              <label style="background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:.5rem .8rem;display:block">
+                <span class="label" style="font-size:.95rem">วิ่ง 2 ตัวล่าง <span class="hint">(บาท)</span></span>
+                <input id="f-run2bottom" [(ngModel)]="amounts['run2bottom']" name="run2bottom" type="text" inputmode="numeric" placeholder="กรอกยอด"
+                  style="margin-top:.2rem;border-width:1px" (keydown.enter)="submit($event)">
+              </label>
+            </div>
+          </ng-container>
+
+          <div style="display:flex;gap:.6rem;padding-top:.5rem">
+            <button class="btn btn-primary" type="button" (click)="submit($event)"
+              style="padding:.7rem 2rem;font-size:1.05rem">
+              <i class="fa-solid fa-check" style="margin-right:.35rem"></i>ตกลง
+            </button>
+            <button class="btn btn-ghost" type="button" (click)="cancel()"
+              style="padding:.7rem 2rem;font-size:1.05rem">
+              <i class="fa-solid fa-xmark" style="margin-right:.35rem"></i>ยกเลิก
+            </button>
+          </div>
+        </form>
+
+        <!-- Fast mode help -->
+        <div *ngIf="entryMode === 'fast'" style="margin-top:1.25rem">
+          <div class="alert-info" style="display:block">
+            <div style="display:flex;align-items:center;gap:.35rem;margin-bottom:.5rem">
+              <i class="fa-solid fa-lightbulb" style="color:var(--accent)"></i>
+              <b style="color:var(--info)">ตัวอย่างการแทงเร็ว</b>
+            </div>
+            <ul style="list-style:none;padding:0;margin:0">
+              <li style="padding:.2rem 0">
+                <code style="background:#fff;padding:.15rem .4rem;border-radius:6px;font-size:.95rem">689 60*60</code>
+                <span style="color:var(--danger);margin-left:.5rem">= 3 ตัว บน 60 โต๊ด 60</span>
+              </li>
+              <li style="padding:.2rem 0">
+                <code style="background:#fff;padding:.15rem .4rem;border-radius:6px;font-size:.95rem">123 50*100*0</code>
+                <span style="color:var(--danger);margin-left:.5rem">= บน 50 โต๊ด 100 (ไม่ซื้อล่าง)</span>
+              </li>
+              <li style="padding:.2rem 0">
+                <code style="background:#fff;padding:.15rem .4rem;border-radius:6px;font-size:.95rem">45 50*0</code>
+                <span style="color:var(--danger);margin-left:.5rem">= 2 ตัว เฉพาะบน 50</span>
+              </li>
+              <li style="padding:.2rem 0">
+                <code style="background:#fff;padding:.15rem .4rem;border-radius:6px;font-size:.95rem">45 0*10</code>
+                <span style="color:var(--danger);margin-left:.5rem">= 2 ตัว เฉพาะล่าง 10</span>
+              </li>
+              <li style="padding:.2rem 0">
+                <code style="background:#fff;padding:.15rem .4rem;border-radius:6px;font-size:.95rem">4 5 6 500*500</code>
+                <span style="color:var(--danger);margin-left:.5rem">= วิ่ง 4 5 6 บน 500 ล่าง 500</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Recent Entries -->
+      <div style="flex:1;min-width:0;position:sticky;top:90px">
+        <div style="border:2px solid var(--line);border-radius:var(--radius);overflow:hidden">
+          <div style="background:linear-gradient(135deg,#f0fdfa 0%,#e0f2fe 100%);padding:.7rem .85rem;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--line)">
+            <div style="display:flex;align-items:center;gap:.4rem">
+              <i class="fa-solid fa-clock-rotate-left" style="color:var(--primary);font-size:.95rem"></i>
+              <h3 style="font-size:1rem;font-weight:700;color:var(--ink);margin:0">คีย์ล่าสุด</h3>
+              <span *ngIf="lot.entries().length > 0"
+                style="background:var(--primary);color:#fff;border-radius:9999px;padding:.1rem .5rem;font-size:.75rem;font-weight:600">
+                {{ lot.entries().length }}
+              </span>
+            </div>
+            <div style="display:flex;gap:.4rem">
+              <button (click)="openPopup()" *ngIf="lot.entries().length > 0"
+                style="background:var(--primary);color:#fff;border:none;padding:.3rem .65rem;border-radius:6px;font-size:.8rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:.25rem;min-height:auto">
+                <i class="fa-solid fa-expand" style="font-size:.75rem"></i>ขยาย
+              </button>
+              <button *ngIf="lot.entries().length > 0"
+                (click)="clearAllEntries()"
+                style="background:var(--danger);color:#fff;border:none;padding:.3rem .65rem;border-radius:6px;font-size:.8rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:.25rem;min-height:auto">
+                <i class="fa-solid fa-trash-can" style="font-size:.75rem"></i>ล้าง
+              </button>
+            </div>
+          </div>
+          <div style="overflow-y:auto;max-height:calc(100vh - 130px);padding:.5rem">
+            <table style="width:100%;font-size:1.35rem;border-collapse:collapse">
+              <thead>
+                <tr class="table-head">
+                  <th style="text-align:center;width:36px;padding:.5rem .4rem;position:sticky;top:0;z-index:10;background:#f1f5f9">#</th>
+                  <th style="text-align:left;padding:.5rem .4rem;position:sticky;top:0;z-index:10;background:#f1f5f9">ประเภท</th>
+                  <th style="text-align:left;padding:.5rem .4rem;position:sticky;top:0;z-index:10;background:#f1f5f9">เลข</th>
+                  <th style="text-align:right;padding:.5rem .4rem;position:sticky;top:0;z-index:10;background:#f1f5f9">ยอด</th>
+                  <th style="text-align:left;padding:.5rem .4rem;position:sticky;top:0;z-index:10;background:#f1f5f9">เวลา</th>
+                  <th style="text-align:center;width:36px;padding:.5rem .4rem;position:sticky;top:0;z-index:10;background:#f1f5f9">ลบ</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let e of lot.entries().slice(0,100); let i = index" class="table-row">
+                  <td style="text-align:center;font-weight:700;color:var(--muted);padding:.45rem .4rem">{{ i + 1 }}</td>
+                  <td style="padding:.45rem .4rem"><span class="badge badge-blue" style="font-size:1.13rem;padding:.12rem .4rem">{{ e.type }}</span></td>
+                  <td style="font-family:monospace;font-weight:600;color:var(--ink);padding:.45rem .4rem">{{ e.number }}</td>
+                  <td style="text-align:right;font-weight:600;color:var(--primary-dark);padding:.45rem .4rem">{{ e.amount.toLocaleString() }}</td>
+                  <td style="color:var(--muted);font-size:1.2rem;padding:.45rem .4rem">{{ e.time }}</td>
+                  <td style="text-align:center;padding:.45rem .25rem">
+                    <button (click)="removeEntry(i)" title="ลบ"
+                      style="color:var(--danger);font-size:1.35rem;min-height:auto;background:none;border:none;cursor:pointer;padding:.15rem;border-radius:4px">
+                      <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                  </td>
+                </tr>
+                <tr *ngIf="lot.entries().length === 0">
+                  <td colspan="6" style="padding:1.5rem;text-align:center;color:var(--muted)">
+                    <i class="fa-solid fa-inbox" style="font-size:1.2rem;margin-bottom:.4rem;display:block;opacity:.4"></i>
+                    <span style="font-size:.85rem">ยังไม่มีรายการ</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- Popup: Full Table with Multi-Delete -->
+@if (showPopup()) {
+  <div style="position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:1rem" (click)="closePopup()">
+    <div (click)="$event.stopPropagation()" style="background:#fff;border-radius:16px;max-width:900px;width:100%;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 24px 70px rgba(0,0,0,.4)">
+      <!-- Popup Header -->
+      <div style="background:linear-gradient(135deg,#4f46e5 0%,#6366f1 100%);padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between;border-radius:16px 16px 0 0">
+        <div style="display:flex;align-items:center;gap:.5rem">
+          <i class="fa-solid fa-table-list" style="color:#fff;font-size:1.1rem"></i>
+          <h2 style="color:#fff;font-size:1.15rem;font-weight:700;margin:0">รายการทั้งหมด ({{ lot.entries().length }})</h2>
+        </div>
+        <button (click)="closePopup()"
+          style="background:rgba(255,255,255,.2);border:none;color:#fff;width:32px;height:32px;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Popup Toolbar -->
+      <div style="padding:.75rem 1.5rem;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:#f8fafc">
+        <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.9rem;font-weight:600">
+          <input type="checkbox" [checked]="allSelected()" (change)="allSelected() ? unselectAll() : selectAll()"
+            style="width:18px;height:18px;cursor:pointer">
+          เลือกทั้งหมด
+        </label>
+        <div style="display:flex;align-items:center;gap:.75rem">
+          <span style="font-size:.85rem;color:var(--muted)">เลือกแล้ว {{ selected().size }} รายการ</span>
+          <button (click)="deleteSelected()" [disabled]="selected().size === 0"
+            style="background:var(--danger);color:#fff;border:none;padding:.45rem 1rem;border-radius:8px;font-size:.9rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:.35rem;min-height:auto;opacity:0;transition:opacity .2s"
+            [style.opacity]="selected().size > 0 ? '1' : '0.5'"
+            [style.pointerEvents]="selected().size > 0 ? 'auto' : 'none'">
+            <i class="fa-solid fa-trash-can"></i>ลบที่เลือก
+          </button>
+        </div>
+      </div>
+
+      <!-- Popup Table -->
+      <div style="overflow-y:auto;flex:1;padding:.5rem 1rem">
+        <table style="width:100%;font-size:1.35rem;border-collapse:collapse">
+          <thead>
+            <tr class="table-head">
+              <th style="text-align:center;width:40px;padding:.5rem;position:sticky;top:0;z-index:10;background:#f1f5f9"><input type="checkbox" [checked]="allSelected()" (change)="allSelected() ? unselectAll() : selectAll()" style="width:21px;height:21px;cursor:pointer"></th>
+              <th style="text-align:center;width:40px;padding:.5rem;position:sticky;top:0;z-index:10;background:#f1f5f9">#</th>
+              <th style="text-align:left;padding:.5rem;position:sticky;top:0;z-index:10;background:#f1f5f9">ประเภท</th>
+              <th style="text-align:left;padding:.5rem;position:sticky;top:0;z-index:10;background:#f1f5f9">เลข</th>
+              <th style="text-align:right;padding:.5rem;position:sticky;top:0;z-index:10;background:#f1f5f9">ยอด</th>
+              <th style="text-align:left;padding:.5rem;position:sticky;top:0;z-index:10;background:#f1f5f9">เวลา</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let e of lot.entries(); let i = index" class="table-row"
+              [style.background]="isSelected(i) ? '#fef2f2' : ''"
+              style="cursor:pointer" (click)="toggleSelect(i)">
+              <td style="text-align:center;padding:.5rem" (click)="$event.stopPropagation()">
+                <input type="checkbox" [checked]="isSelected(i)" (change)="toggleSelect(i)" style="width:21px;height:21px;cursor:pointer">
+              </td>
+              <td style="text-align:center;font-weight:700;color:var(--muted);padding:.5rem">{{ i + 1 }}</td>
+              <td style="padding:.5rem"><span class="badge badge-blue" style="font-size:1.17rem">{{ e.type }}</span></td>
+              <td style="font-family:monospace;font-weight:600;color:var(--ink);padding:.5rem">{{ e.number }}</td>
+              <td style="text-align:right;font-weight:600;color:var(--primary-dark);padding:.5rem">{{ e.amount.toLocaleString() }}</td>
+              <td style="color:var(--muted);font-size:1.23rem;padding:.5rem">{{ e.time }}</td>
+            </tr>
+            <tr *ngIf="lot.entries().length === 0">
+              <td colspan="6" style="padding:2rem;text-align:center;color:var(--muted)">ยังไม่มีรายการ</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+}

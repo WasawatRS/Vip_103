@@ -1,0 +1,111 @@
+<section class="card sec-risk">
+  <header>
+    <i class="fa-solid fa-chart-line" style="margin-right:.5rem"></i>
+    แดชบอร์ดประเมินความเสี่ยง
+  </header>
+  <div class="body">
+    <div style="display:flex;flex-direction:column;gap:1.5rem">
+
+      <!-- Summary Cards -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem">
+        <div style="background:var(--success-soft);border:2px solid #a7f3d0;border-radius:14px;padding:1.25rem;text-align:center">
+          <div style="color:var(--muted);font-size:.85rem;font-weight:500">ยอดรับสุทธิ</div>
+          <div style="font-size:1.8rem;font-weight:700;color:var(--success)">{{ totalReceive.toLocaleString() }}</div>
+          <div style="color:var(--muted);font-size:.8rem">บาท</div>
+        </div>
+        <div style="background:var(--danger-soft);border:2px solid #fecdd3;border-radius:14px;padding:1.25rem;text-align:center">
+          <div style="color:var(--muted);font-size:.85rem;font-weight:500">ยอดจ่ายสูงสุด</div>
+          <div style="font-size:1.8rem;font-weight:700;color:var(--danger)">{{ totalExposure.toLocaleString() }}</div>
+          <div style="color:var(--muted);font-size:.8rem">บาท (ถ้าถูกทุกตัว)</div>
+        </div>
+        <div [style.background]="safeProfit >= 0 ? 'var(--primary-soft)' : 'var(--danger-soft)'"
+             [style.border]="safeProfit >= 0 ? '2px solid var(--primary-light)' : '2px solid #fecdd3'"
+             style="border-radius:14px;padding:1.25rem;text-align:center">
+          <div style="color:var(--muted);font-size:.85rem;font-weight:500">กำไรส่วนต่าง</div>
+          <div [style.color]="safeProfit >= 0 ? 'var(--primary)' : 'var(--danger)'"
+               style="font-size:1.8rem;font-weight:700">{{ safeProfit.toLocaleString() }}</div>
+          <div style="color:var(--muted);font-size:.8rem">บาท</div>
+        </div>
+      </div>
+
+      <!-- Risk Status Bar -->
+      <div [style.background]="riskLevel === 'safe' ? 'var(--success-soft)' : riskLevel === 'warn' ? '#fffbeb' : 'var(--danger-soft)'"
+           [style.border]="riskLevel === 'safe' ? '2px solid #a7f3d0' : riskLevel === 'warn' ? '2px solid #fcd34d' : '2px solid #fecdd3'"
+           style="border-radius:14px;padding:1.25rem;display:flex;align-items:center;gap:1rem">
+        <div [style.background]="riskLevel === 'safe' ? 'var(--success)' : riskLevel === 'warn' ? 'var(--accent)' : 'var(--danger)'"
+             style="width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <i [class]="riskLevel === 'safe' ? 'fa-solid fa-shield-check' : riskLevel === 'warn' ? 'fa-solid fa-triangle-exclamation' : 'fa-solid fa-circle-exclamation'"
+             style="color:#fff;font-size:1.3rem"></i>
+        </div>
+        <div>
+          <div [style.color]="riskLevel === 'safe' ? 'var(--success)' : riskLevel === 'warn' ? '#b45309' : 'var(--danger)'"
+               style="font-size:1.15rem;font-weight:700">
+            {{ riskLevel === 'safe' ? 'ปลอดภัย' : riskLevel === 'warn' ? 'ควรระวัง' : 'เสี่ยงสูง' }}
+          </div>
+          <div style="color:var(--muted);font-size:.9rem">
+            {{ riskLevel === 'safe' ? 'ยอดรับครอบคลุมความเสี่ยง สามารถเก็บได้' : riskLevel === 'warn' ? 'ควรพิจารณาตัดส่งยอดที่เสี่ยงสูง' : 'ควรตัดส่งยอดที่เกินเพดานทันที' }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Exposure Table -->
+      <div style="border:2px solid var(--line);border-radius:var(--radius);overflow:hidden">
+        <div style="background:linear-gradient(135deg,#f0fdfa 0%,#e0f2fe 100%);padding:.85rem 1rem;border-bottom:2px solid var(--line)">
+          <h3 style="font-size:1.1rem;font-weight:700;color:var(--ink);margin:0;display:flex;align-items:center;gap:.5rem">
+            <i class="fa-solid fa-list-check" style="color:var(--primary)"></i>
+            รายการเสี่ยงรายตัวเลข (เรียงตามยอดจ่ายสูงสุด)
+          </h3>
+        </div>
+        <div style="overflow-x:auto;padding:.75rem">
+          <table style="min-width:680px">
+            <thead>
+              <tr class="table-head">
+                <th style="text-align:left">ตัวเลข</th>
+                <th style="text-align:left">ประเภท</th>
+                <th style="text-align:right">ยอดรวม</th>
+                <th style="text-align:right">อัตราจ่าย</th>
+                <th style="text-align:right">ยอดจ่ายสูงสุด</th>
+                <th style="text-align:center">สถานะ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let e of exposure.slice(0,50)" class="table-row">
+                <td style="font-family:monospace;font-weight:700;color:var(--ink)">{{ e.number }}</td>
+                <td><span class="badge badge-blue">{{ e.type }}</span></td>
+                <td style="text-align:right;font-weight:600">{{ e.totalAmount.toLocaleString() }}</td>
+                <td style="text-align:right;color:var(--muted">{{ e.payout }}</td>
+                <td style="text-align:right;font-weight:700" [style.color]="e.maxPay > e.totalAmount * e.payout * 0.5 ? 'var(--danger)' : 'var(--primary-dark)'">
+                  {{ e.maxPay.toLocaleString() }}
+                </td>
+                <td style="text-align:center">
+                  <span *ngIf="e.totalAmount > lot.cutSettings().cutKeepLimit"
+                    style="background:var(--danger-soft);color:var(--danger);padding:.2rem .6rem;border-radius:9999px;font-size:.8rem;font-weight:600">
+                    ตัดส่ง
+                  </span>
+                  <span *ngIf="e.totalAmount <= lot.cutSettings().cutKeepLimit"
+                    style="background:var(--success-soft);color:var(--success);padding:.2rem .6rem;border-radius:9999px;font-size:.8rem;font-weight:600">
+                    เก็บได้
+                  </span>
+                </td>
+              </tr>
+              <tr *ngIf="exposure.length === 0">
+                <td colspan="6" style="padding:2rem;text-align:center;color:var(--muted)">
+                  <i class="fa-solid fa-inbox" style="font-size:1.5rem;margin-bottom:.5rem;display:block;opacity:.4"></i>
+                  ยังไม่มีข้อมูล
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:.5rem;padding:.75rem 1rem;background:#fef3c7;border:2px solid #fcd34d;border-radius:12px">
+        <i class="fa-solid fa-lightbulb" style="color:#b45309"></i>
+        <p style="margin:0;color:#b45309;font-size:.9rem;font-weight:500">
+          เพดานตัดเก็บ: <b>{{ lot.cutSettings().cutKeepLimit }} บาท/ตัว</b> — ยอดที่เกินเพดานควรตัดส่งเจ้ามือใหญ่
+        </p>
+      </div>
+
+    </div>
+  </div>
+</section>

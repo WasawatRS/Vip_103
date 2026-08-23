@@ -1,0 +1,55 @@
+<section class="card sec-settings">
+  <header>
+    <i class="fa-solid fa-coins" style="margin-right:.5rem"></i>
+    ตั้งค่าอัตราจ่ายและส่วนลด
+  </header>
+  <div class="body">
+    <div style="display:grid;gap:2rem">
+
+      <!-- Payout Section -->
+      <div>
+        <div class="alert-info" style="display:flex;align-items:center;gap:.35rem;margin-bottom:1rem">
+          <i class="fa-solid fa-hand-holding-dollar"></i>
+          กำหนดอัตราจ่ายเงินรางวัล บาทละ สำหรับแต่ละประเภทหวย
+        </div>
+        <form (submit)="save($event)" style="display:flex;flex-direction:column;gap:.65rem">
+          <label *ngFor="let f of payoutFields"
+            style="display:flex;justify-content:space-between;align-items:center;gap:.75rem;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:.6rem 1rem">
+            <span class="label">{{ f.label }}</span>
+            <input [ngModel]="getVal(payout, f.id)" (ngModelChange)="setVal(payout, f.id, $event)" [name]="'p'+f.id" type="number" min="0"
+              style="width:8rem;text-align:right;border-width:1px">
+          </label>
+        </form>
+      </div>
+
+      <!-- Discount Section -->
+      <div>
+        <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:1rem;padding:.75rem 1rem;background:var(--primary-soft);border:2px solid var(--primary-light);border-radius:12px">
+          <i class="fa-solid fa-percent" style="color:var(--primary);font-size:1.1rem"></i>
+          <h3 style="margin:0;font-size:1.05rem;font-weight:700;color:var(--primary-dark)">ตั้งค่าส่วนลด</h3>
+        </div>
+        <form (submit)="save($event)" style="display:flex;flex-direction:column;gap:.65rem">
+          <label *ngFor="let f of discountFields"
+            style="display:flex;justify-content:space-between;align-items:center;gap:.75rem;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:.6rem 1rem">
+            <span class="label">{{ f.label }}</span>
+            <input [ngModel]="getVal(discount, f.id)" (ngModelChange)="setVal(discount, f.id, $event)" [name]="'d'+f.id" type="number" min="0" max="100"
+              style="width:8rem;text-align:right;border-width:1px">
+          </label>
+          <div style="display:flex;gap:.5rem;padding-top:.35rem">
+            <button class="btn btn-primary" type="button" (click)="save()" style="padding:.65rem 1.5rem">
+              <i class="fa-solid fa-check" style="margin-right:.35rem"></i>บันทึก
+            </button>
+            <button class="btn btn-ghost" type="button" (click)="reset()" style="padding:.65rem 1.5rem">
+              <i class="fa-solid fa-xmark" style="margin-right:.35rem"></i>ยกเลิก
+            </button>
+          </div>
+        </form>
+        <p style="margin-top:.75rem;color:var(--muted);font-weight:500;font-size:.9rem;display:flex;align-items:center;gap:.3rem">
+          <i class="fa-solid fa-circle-info"></i>
+          ส่วนลดจะถูกหักจากยอดแทง เช่น แทง 1,000 บาท ส่วนลด 10% = ส่งสุทธิ 900 บาท
+        </p>
+      </div>
+
+    </div>
+  </div>
+</section>

@@ -1,0 +1,116 @@
+<section class="card sec-pnl">
+  <header>
+    <i class="fa-solid fa-trophy" style="margin-right:.5rem"></i>
+    ตรวจผลหวยและกำไรสุทธิ
+  </header>
+  <div class="body">
+    <div style="display:flex;flex-direction:column;gap:1.5rem">
+
+      <!-- Input Result -->
+      <div>
+        <div class="alert-info" style="display:flex;align-items:center;gap:.35rem;margin-bottom:1rem">
+          <i class="fa-solid fa-circle-info"></i>
+          กรอกผลรางวัลหวย แล้วกดตรวจผล ระบบจะคำนวณกำไรสุทธิอัตโนมัติ
+        </div>
+        <form (submit)="checkResult($event)" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem">
+          <label style="display:block">
+            <span class="label" style="display:block;margin-bottom:.3rem">3 ตัวบน</span>
+            <input [(ngModel)]="threeTop" name="threeTop" maxlength="3" inputmode="numeric" placeholder="เช่น 123"
+              style="font-family:monospace;font-size:1.25rem;font-weight:600;text-align:center">
+          </label>
+          <label style="display:block">
+            <span class="label" style="display:block;margin-bottom:.3rem">2 ตัวบน</span>
+            <input [(ngModel)]="twoTop" name="twoTop" maxlength="2" inputmode="numeric" placeholder="เช่น 45"
+              style="font-family:monospace;font-size:1.25rem;font-weight:600;text-align:center">
+          </label>
+          <label style="display:block">
+            <span class="label" style="display:block;margin-bottom:.3rem">2 ตัวล่าง</span>
+            <input [(ngModel)]="twoBottom" name="twoBottom" maxlength="2" inputmode="numeric" placeholder="เช่น 67"
+              style="font-family:monospace;font-size:1.25rem;font-weight:600;text-align:center">
+          </label>
+          <label style="display:block;grid-column:1/-1">
+            <span class="label" style="display:block;margin-bottom:.3rem">วิ่ง 3 ตัว (คั่นด้วยช่องว่าง)</span>
+            <input [(ngModel)]="runThree" name="runThree" placeholder="เช่น 123 456 789" style="font-family:monospace">
+          </label>
+          <label style="display:block;grid-column:1/-1">
+            <span class="label" style="display:block;margin-bottom:.3rem">วิ่ง 2 ตัว (คั่นด้วยช่องว่าง)</span>
+            <input [(ngModel)]="runTwo" name="runTwo" placeholder="เช่น 12 34 56" style="font-family:monospace">
+          </label>
+          <div style="display:flex;gap:.5rem;grid-column:1/-1">
+            <button class="btn btn-primary" type="submit" style="padding:.65rem 1.8rem">
+              <i class="fa-solid fa-magnifying-glass" style="margin-right:.35rem"></i>ตรวจผล
+            </button>
+            <button *ngIf="hasResult" class="btn btn-ghost" type="button" (click)="clearResult()" style="padding:.65rem 1.8rem">
+              <i class="fa-solid fa-xmark" style="margin-right:.35rem"></i>ล้างผล
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- P&L Summary -->
+      <div *ngIf="hasResult">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:1.5rem">
+          <div style="background:var(--success-soft);border:2px solid #a7f3d0;border-radius:14px;padding:1.25rem;text-align:center">
+            <div style="color:var(--muted);font-size:.85rem;font-weight:500">ยอดรับสุทธิ</div>
+            <div style="font-size:1.8rem;font-weight:700;color:var(--success)">{{ pnL.totalReceive.toLocaleString() }}</div>
+            <div style="color:var(--muted);font-size:.8rem">บาท</div>
+          </div>
+          <div style="background:var(--danger-soft);border:2px solid #fecdd3;border-radius:14px;padding:1.25rem;text-align:center">
+            <div style="color:var(--muted);font-size:.85rem;font-weight:500">ยอดจ่ายผู้ถูกรางวัล</div>
+            <div style="font-size:1.8rem;font-weight:700;color:var(--danger)">{{ pnL.totalPay.toLocaleString() }}</div>
+            <div style="color:var(--muted);font-size:.8rem">บาท</div>
+          </div>
+          <div [style.background]="pnL.netProfit >= 0 ? 'var(--primary-soft)' : 'var(--danger-soft)'"
+               [style.border]="pnL.netProfit >= 0 ? '2px solid var(--primary-light)' : '2px solid #fecdd3'"
+               style="border-radius:14px;padding:1.25rem;text-align:center">
+            <div style="color:var(--muted);font-size:.85rem;font-weight:500">กำไรสุทธิ</div>
+            <div [style.color]="pnL.netProfit >= 0 ? 'var(--primary)' : 'var(--danger)'"
+                 style="font-size:1.8rem;font-weight:700">{{ pnL.netProfit.toLocaleString() }}</div>
+            <div style="color:var(--muted);font-size:.8rem">บาท</div>
+          </div>
+        </div>
+
+        <!-- Winners Table -->
+        <div style="border:2px solid var(--line);border-radius:var(--radius);overflow:hidden">
+          <div style="background:linear-gradient(135deg,#fef3c7 0%,#fde68a 100%);padding:.85rem 1rem;border-bottom:2px solid var(--line)">
+            <h3 style="font-size:1.1rem;font-weight:700;color:#92400e;margin:0;display:flex;align-items:center;gap:.5rem">
+              <i class="fa-solid fa-trophy"></i>
+              รายการถูกรางวัล ({{ pnL.winners.length }} รายการ)
+            </h3>
+          </div>
+          <div style="overflow-x:auto;padding:.75rem">
+            <table style="min-width:620px">
+              <thead>
+                <tr class="table-head">
+                  <th style="text-align:left">ตัวเลข</th>
+                  <th style="text-align:left">ประเภท</th>
+                  <th style="text-align:right">ยอดแทง</th>
+                  <th style="text-align:right">อัตราจ่าย</th>
+                  <th style="text-align:right">ยอดจ่าย</th>
+                  <th style="text-align:left">ผู้ซื้อ</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let w of pnL.winners" class="table-row">
+                  <td style="font-family:monospace;font-weight:700;color:var(--ink)">{{ w.number }}</td>
+                  <td><span class="badge badge-blue">{{ w.type }}</span></td>
+                  <td style="text-align:right">{{ w.amount.toLocaleString() }}</td>
+                  <td style="text-align:right;color:var(--muted">{{ w.payout }}</td>
+                  <td style="text-align:right;font-weight:700;color:var(--danger)">{{ w.pay.toLocaleString() }}</td>
+                  <td>{{ w.buyer }}</td>
+                </tr>
+                <tr *ngIf="pnL.winners.length === 0">
+                  <td colspan="6" style="padding:2rem;text-align:center;color:var(--muted)">
+                    <i class="fa-solid fa-face-frown" style="font-size:1.5rem;margin-bottom:.5rem;display:block;opacity:.4"></i>
+                    ไม่มีผู้ถูกรางวัล
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
